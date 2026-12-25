@@ -2,7 +2,7 @@ import unittest
 from fastapi.testclient import TestClient
 from app import app
 from finbase.retrieval import get_index,rewrite,INJECTION
-from finbase.generation import validate_claims,generate
+from finbase.generation import validate_claims,generate,get_provider
 from unittest.mock import patch
 
 class RetrievalTest(unittest.TestCase):
@@ -54,6 +54,15 @@ class ApiTest(unittest.TestCase):
   d=self.client.post("/api/chat",json={"question":"What is the weather forecast in Paris?"}).json()
   self.assertEqual(d["mode"],"abstained")
   self.assertEqual(d["sources"],[])
+ def test_free_provider_default_and_no_gateway_fallback(self):
+  with patch.dict("os.environ",{"VERCEL_OIDC_TOKEN":"test-only","AI_GATEWAY_API_KEY":"test-only"},clear=True):
+   self.assertIsNone(get_provider())
+  with patch.dict("os.environ",{"GEMINI_API_KEY":"test-only"},clear=True):
+   provider=get_provider()
+   self.assertEqual(provider[0],"gemini")
+   self.assertEqual(provider[3],"gemini-3.1-flash-lite")
+  with patch.dict("os.environ",{"LLM_PROVIDER":"gemini","OPENAI_API_KEY":"test-only"},clear=True):
+   self.assertIsNone(get_provider())
  def test_llm_response_contract(self):
   # No live credentials: simulate the provider response, then test real validation.
   import json

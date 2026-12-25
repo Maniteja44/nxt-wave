@@ -36,7 +36,7 @@ flowchart TD
 | Embeddings | 128-dimensional corpus-trained latent semantic analysis (word TF-IDF, truncated SVD, L2 normalization) |
 | Vector store | Compressed NumPy arrays plus gzip JSON metadata, exact cosine similarity |
 | Retrieval | BM25, dense vector search, RRF, lexical coverage and heading reranker, normalized FAQ deduplication |
-| Generation | Gemini 2.5 Flash Lite via Vercel AI Gateway or configurable OpenAI-compatible model |
+| Generation | Gemini 3.1 Flash-Lite via Google AI Studio free tier by default; configurable alternative LLM provider |
 | Evaluation | Independently executable 28-case labeled development set, expected phrase recall, citation exactness, abstention and retrieval metrics |
 | Hosting | Vercel FastAPI configuration and optional Docker container |
 
@@ -55,16 +55,18 @@ uvicorn app:app --host 127.0.0.1 --port 8000
 
 Open http://127.0.0.1:8000 and http://127.0.0.1:8000/docs.
 
-Existing index artifacts in `data/` allow local startup without raw PDFs or external services. If generation credentials are absent, the UI clearly labels retrieved verbatim evidence mode. To exercise the genuine RAG generation path locally, set one of these **in your environment** (never commit credentials):
+Existing index artifacts in `data/` allow local startup without raw PDFs or external services. If generation credentials are absent, the UI clearly labels retrieved verbatim evidence mode. To exercise genuine LLM generation using Google's free tier, create an API key in [Google AI Studio](https://aistudio.google.com/apikey) under a project without billing enabled, and configure it in the server environment. Never commit credentials or enter them into the chat interface.
 
 | Environment variable | Description |
 |---|---|
-| AI_GATEWAY_API_KEY | Vercel AI Gateway credential for local use |
-| VERCEL_OIDC_TOKEN | Automatically supplied by Vercel if project OIDC is enabled |
-| OPENAI_API_KEY | Alternative direct OpenAI API credential |
-| LLM_MODEL | Defaults to google/gemini-2.5-flash-lite with Gateway, gpt-4o-mini with OpenAI |
+| LLM_PROVIDER | Defaults to gemini; alternatives gateway or openai require explicit selection |
+| GEMINI_API_KEY | Google AI Studio API key for an unbilled Free Tier project |
+| LLM_MODEL | Defaults to gemini-3.1-flash-lite for the direct Gemini provider |
+| AI_GATEWAY_API_KEY | Optional Vercel AI Gateway credential, only when LLM_PROVIDER=gateway |
+| VERCEL_OIDC_TOKEN | Automatically supplied by Vercel; ignored unless LLM_PROVIDER=gateway |
+| OPENAI_API_KEY | Optional direct OpenAI API credential, only when LLM_PROVIDER=openai |
 
-The application uses the official Vercel OpenAI-compatible endpoint https://ai-gateway.vercel.sh/v1/chat/completions. All model calls happen on the backend. No secret is exposed to the browser. A model call can fail due to quota, permission or networking. In that case, the application supplies exact evidence with an explanatory notice. Gateway requests may consume existing free credits or paid usage depending on the account; configure a budget before exposing the demo publicly for extended periods.
+Gemini uses Google's OpenAI-compatible API at https://generativelanguage.googleapis.com/v1beta/openai/chat/completions. The Free Tier is subject to account availability, quota, and Google's data-use terms. Do not link a billed Google project or enable paid tiers if you want a zero-cost demo. If a request fails or the free quota is exhausted, the assistant switches to exact evidence mode and displays a notice; it does not switch to a paid provider. All model calls happen on the backend; no secrets are exposed to the browser. Vercel OIDC alone never activates a model request.
 
 ## Rebuild the index
 
@@ -123,7 +125,7 @@ The 16 unit/integration tests cover corpus completeness, retrieval, source valid
 
 ## Deploy
 
-Option A: import this repository into Vercel, select FastAPI, allow Vercel's automatic OIDC project configuration and deploy. If not enabled, configure `AI_GATEWAY_API_KEY` in the project Environment Variables. Ensure production deployment is publicly accessible and does not require Vercel authentication. Use the health endpoint and a chat query to verify the actual generation mode.
+Option A: deploy this repository’s ARTH branch to a dedicated Vercel Hobby project with FastAPI. Select branch `arth-finbase-ai`, not the unrelated main branch. Set `LLM_PROVIDER=gemini` and a free-tier `GEMINI_API_KEY` in the project Environment Variables, leaving billing disabled. Without the key the deployed app works in explicitly labelled evidence mode. Ensure production deployment is publicly accessible and use the health endpoint and a chat query to verify actual generation mode.
 
 Option B: run Docker locally or on a Python-capable hosting provider:
 
