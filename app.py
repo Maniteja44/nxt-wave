@@ -49,6 +49,10 @@ def evaluation():
 def chat(body:ChatRequest,request:Request):
     return prepare(body,request,False)
 
+@app.get("/api/evaluation/recorded")
+def recorded():
+    return json.loads((ROOT/"data/live_run.json").read_text())
+
 @app.get("/api/evaluation/cases")
 def cases():
     return [dict(c,split=split) for split,name in [("development","eval_set"),("holdout","holdout_set")]

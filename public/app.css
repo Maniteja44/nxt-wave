@@ -2,3 +2,16 @@
 @media(max-width:1100px){.shell{grid-template-columns:210px minmax(0,1fr) 280px}.shell.hide-sources{grid-template-columns:210px minmax(0,1fr)}.sidebar{padding:22px 12px}.source-head{padding:20px 14px}.source-panel{font-size:12px}.source-detail{padding:10px}.composer-footer span:first-child{display:none}}
 @media(max-width:900px){.shell,.shell.hide-sources{grid-template-columns:210px minmax(0,1fr)}.source-panel{position:fixed;right:0;top:0;width:min(340px,95vw);z-index:10;box-shadow:-10px 0 35px #17354925}.shell:not(.show-sources) .source-panel{display:none}.outline-btn{display:block}.topbar{padding:0 18px}}
 @media(max-width:650px){.shell,.shell.hide-sources{display:block}.sidebar{position:fixed;left:0;top:0;bottom:0;width:245px;z-index:15;transform:translateX(-100%);transition:transform .2s;box-shadow:10px 0 30px #142c4140}.shell.show-nav .sidebar{transform:none}.menu-btn{display:inline}.breadcrumb{display:none}.topbar{height:58px;padding:0 12px}.chat-scroll{padding:15px 13px}.welcome{margin:35px auto 15px;padding:0 7px}.welcome h1{font-size:39px;letter-spacing:-1.5px}.welcome p{font-size:14px;margin-bottom:22px}.examples{gap:8px}.example{padding:11px;min-height:94px}.example strong{font-size:12px}.composer-area{padding:8px 12px 12px}.content-view{padding:24px 15px}.stat-grid{gap:6px}.stat{padding:10px}.stat strong{font-size:20px}.pill{font-size:10px;padding:6px 8px}.source-panel{height:100dvh}.quick-note{margin-top:16px}.source-head{padding:16px}.composer-footer{font-size:9px}.doc-row{padding:9px}.doc-row .doc-count{white-space:normal}}
+
+#liveResults summary{white-space:normal;font-size:13px;line-height:1.5;cursor:pointer;margin:6px 0;padding:8px 10px}
+#liveResults details[open]{padding-bottom:10px;border-bottom:1px solid var(--line)}
+#liveResults p,#liveResults blockquote,#runStatus{font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+#liveResults blockquote{margin:8px 0;padding-left:12px;border-left:3px solid #168a87}
+#runLive{display:inline-flex;background:#10645e;color:white;margin:10px 12px 0 0}
+#runLive:disabled{opacity:.65}
+#exportLive[hidden]{display:none}
+
+#liveResults .source-meta,.eval-card>.source-meta{color:#526778;font-size:12px}
+#runStatus{font-variant-numeric:tabular-nums;font-weight:600}
+#liveResults details{max-width:100%;min-width:0}
+#liveResults summary:hover{filter:brightness(.96)}

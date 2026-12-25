@@ -1,4 +1,4 @@
-"""Build immutable, reproducible section-aware vector store from supplied PDFs."""
+"""Build immutable, reproducible section-aware vector store from FinBase PDFs and optional local supplements."""
 import argparse, gzip, hashlib, json, re, subprocess, sys
 from pathlib import Path
 from collections import Counter
@@ -10,6 +10,7 @@ from sklearn.preprocessing import normalize
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from finbase.text import clean,tokens
+from scripts.extra_formats import FORMATS,supplement
 
 CATS=["Fixed deposits & wealth","Payments & UPI","Credit cards","Savings accounts","Personal loans","KYC & security"]
 HEAD=re.compile(r"^Section\s+(\d+)(?:\.\d+)?\s*:\s*.+",re.I)
@@ -84,10 +85,28 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--source",type=Path,default=ROOT/"knowledge")
     parser.add_argument("--output",type=Path,default=ROOT/"data")
+    parser.add_argument("--extend",type=Path,help="Reuse a baseline corpus.json.gz instead of extracting the original six PDFs")
     a=parser.parse_args();a.output.mkdir(parents=True,exist_ok=True)
     docs=[];meta=[]
-    for i,cat in enumerate(CATS,1):
-        d,m=extract(a.source/f"sample_{i}.pdf",cat);docs+=d;meta.append(m)
+    if a.extend:
+        with gzip.open(a.extend,"rt",encoding="utf-8") as stream:
+            baseline=json.load(stream)
+        docs=baseline["docs"]
+        meta=baseline["documents"]
+    else:
+        for i,cat in enumerate(CATS,1):
+            d,m=extract(a.source/f"sample_{i}.pdf",cat)
+            docs.extend(d)
+            meta.append(m)
+    for path in sorted(a.source.iterdir()):
+        if not path.is_file() or path.suffix.lower() not in FORMATS:continue
+        match=re.match(r"^([1-6])_",path.name)
+        category=CATS[int(match[1])-1] if match else "General"
+        d,m=supplement(path,category)
+        docs=[row for row in docs if row["file"]!=path.name]
+        meta=[row for row in meta if row["file"]!=path.name]
+        docs.extend(d)
+        meta.append(m)
     corpus=[" ".join([d["category"],d["heading"],d["subheading"],d["text"]]) for d in docs]
     # Word-level TF-IDF -> LSA dense embeddings. A corpus-trained semantic
     # method that needs no external model download or embedding API.

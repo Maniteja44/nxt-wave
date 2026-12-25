@@ -2,11 +2,13 @@
 
 A document-grounded FinTech support application built for the ARTH AI/ML engineering assessment. It indexes six FinBase PDF policy documents, retrieves relevant passages, generates constrained answers using an LLM when configured, and shows citations and evidence. The documents are provided assessment material, not verified current information about a real financial institution.
 
+[Live app](https://arth-finbase-ai.vercel.app/) · [API docs](https://arth-finbase-ai.vercel.app/docs)
+
 ## Architecture
 
 ```mermaid
 flowchart TD
-    A[Six PDF documents] --> B[Text extraction and cleanup]
+    A[Six policy PDFs and optional supplements] --> B[Text extraction and cleanup]
     B --> C[Section and FAQ aware chunks]
     C --> D[TF-IDF and truncated SVD]
     D --> E[Read-only dense vector store]
@@ -20,7 +22,7 @@ flowchart TD
     J -- No --> K[Abstain]
     J -- Yes --> L[Grounded LLM prompt]
     L --> M[Validate source IDs, exact quotes and numeric facts]
-    M --> N[Cited answer and evidence]
+    M --> N[Stream validated claims and finalize cited answer]
     I --> O[Verbatim fallback if generation unavailable]
     O --> N
     N --> P[Web interface and source inspector]
@@ -80,6 +82,18 @@ python scripts/evaluate.py
 
 Ingestion extracts all pages, omits the table of contents from search, normalizes NFKC text, preserves numerical policy details and converts the source PDF's black currency-glyph substitute only when immediately preceding an amount. PDF sources include formatted tables whose column layout remains important. Excerpts preserve vertical separators, section, page and document code. Documents are fingerprinted with SHA-256, and the index is rebuilt deterministically. Runtime does not re-embed documents on each request.
 
+### Additional formats
+
+Install the development dependencies, then place approved Markdown (.md), UTF-8 TXT, CSV with headers, or DOCX files in knowledge/. Prefix a filename with 1_ through 6_ for the matching policy topic. Other files are searchable under General in unfiltered queries. Markdown and Word headings, Word tables and CSV column names are retained. Citations use logical block numbers (line, data row, paragraph or table row). The original structured PDFs retain physical page references.
+
+Run these commands from the repository root. The first tests a temporary mixed index. The second extends the existing index without needing the original PDFs.
+
+    python scripts/verify_formats.py
+    mkdir -p knowledge
+    python scripts/ingest.py --extend data/corpus.json.gz --source knowledge --output data
+
+Keep a clean baseline to remove previously included documents. Extending replaces supplements of the same filename. Restart and retest after rebuilding. This is an offline administrative step. The public app has no arbitrary uploads. The production index contains only the six supplied policies. Indexed text is visible to visitors and can be sent to the provider. Exclude confidential material.
+
 ## API
 
 | Route | Purpose |
@@ -88,6 +102,8 @@ Ingestion extracts all pages, omits the table of contents from search, normalize
 | GET /api/health | Index and generation configuration |
 | GET /api/documents | All six source documents, pages, fingerprints and chunks |
 | POST /api/chat | Question, optionally category and bounded conversation history |
+| POST /api/chat/stream | Chat input with newline-delimited JSON events |
+| GET /api/evaluation/cases | Development and holdout questions with labels |
 | GET /api/evaluation | Development-set evaluation report |
 | GET /docs | OpenAPI interactive documentation |
 
@@ -121,11 +137,35 @@ The evaluation report is produced by code from a labeled development dataset (24
 
 A separate 14-case held-out set (12 answerable, two unsupported) was evaluated after freezing the retrieval and generation logic. See `data/holdout_evaluation.json`. It achieved recall@5 of 1.0 for BM25 and hybrid, with hybrid MRR@5 0.875, expected-phrase accuracy 1.0 and abstention accuracy 1.0. The sample is small and uses the same supplied knowledge base.
 
-The 16 unit/integration tests cover corpus completeness, retrieval, source validation, category filtering, conversation rewrite, API responses and safeguards. A mocked provider response additionally verifies the generation and validation integration. A live LLM run needs an authorized model credential. Local HTML/JS route and syntax tests passed; full browser smoke testing is available via `scripts/ui_smoke.py` but was blocked here by a missing Chromium binary. Install Playwright and browsers on a suitable machine and run the script to exercise desktop/mobile UI.
+### Recorded production run
+
+[Results for each question](data/live_run.json) · Gemini 3.1 Flash-Lite · 25 Dec 2026 · deployment commit 649ce90. This snapshot records the original run before the prompt was clarified. It is a manual transcription of dashboard outcomes and review notes. The downloadable JSON in a new run includes full answers.
+
+| Set | Cases | Automatic passes | Streamed LLM answers | Excerpt fallbacks | Abstentions |
+|---|---:|---:|---:|---:|---:|
+| Development | 28 | 27 | 23 | 1 | 4 |
+| Holdout | 14 | 10 | 11 | 0 | 3 |
+| Total | 42 | 37 | 34 | 1 | 7 |
+
+All 34 generated answers had cited claim events. All six negative controls abstained as expected. Cases 30, 33 and 39 were supported paraphrases flagged by phrase matching. Case 17 failed validation and used verbatim evidence. Case 32 abstained despite a relevant source. The subsequent prompt revision asks for numbers contained in each quote and prioritizes directly applicable policy clauses. These totals exclude retests.
+
+### Live model checks
+
+Open **Evaluation → Run 42 live checks**. This consumes provider quota. The browser sends individual questions without history at least 6.4 seconds apart. Positive cases require LLM generation, expected phrases in the answer, and source quotes in the expected document. The six negative controls require abstention. Unsupported requests can be rejected before any model call. Excerpt fallbacks get a review flag. Phrase matching can miss paraphrases or accept incomplete answers. Inspect the evidence before drawing conclusions about answer quality.
+
+Labels stay out of the model prompt. Expand rows for answers and quotes. Stop and resume within the same tab, or download JSON. The live run is stored in the tab session separately from the offline metrics.
+
+### Streaming
+
+The server consumes provider events and streams complete claims after checking source IDs, quotes and numbers. The browser reads NDJSON incrementally. A single-claim answer may appear all at once. Use the final event as authoritative. It includes the complete cited answer or a fallback when validation fails.
+
+    curl -N -H 'Content-Type: application/json' -d '{"question":"When will a failed UPI payment be reversed?"}' https://arth-finbase-ai.vercel.app/api/chat/stream
+
+The 26 tests require development dependencies and cover retrieval, citation checks, stream decoding, rejection of unsupported figures, source formats and UI identifiers.
 
 ## Deploy
 
-Option A: deploy this repository’s ARTH branch to a dedicated Vercel Hobby project with FastAPI. Select branch `arth-finbase-ai`, not the unrelated main branch. Set `LLM_PROVIDER=gemini` and a free-tier `GEMINI_API_KEY` in the project Environment Variables, leaving billing disabled. Without the key the deployed app works in explicitly labelled evidence mode. Ensure production deployment is publicly accessible and use the health endpoint and a chat query to verify actual generation mode.
+The live project builds from a separate private deployment repository. For a new Vercel deployment using the public repository, import the ARTH source with FastAPI. Select branch `arth-finbase-ai`, not the unrelated main branch. Set `LLM_PROVIDER=gemini` and a free-tier `GEMINI_API_KEY` in the project Environment Variables, leaving billing disabled. Without the key the deployed app works in explicitly labelled evidence mode. Ensure production deployment is publicly accessible and use the health endpoint and a chat query to verify actual generation mode.
 
 Option B: run Docker locally or on a Python-capable hosting provider:
 
