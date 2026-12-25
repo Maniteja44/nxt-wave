@@ -157,11 +157,13 @@ Labels stay out of the model prompt. Expand rows for answers and quotes. Stop an
 
 ### Streaming
 
+When generated claims fail validation, the streaming route makes at most one extra model request for exact source sentences. This can consume additional quota. The retry must pass the same validation and the answer must equal the quote. Provider errors fall back directly to excerpts.
+
 The server consumes provider events and streams complete claims after checking source IDs, quotes and numbers. The browser reads NDJSON incrementally. A single-claim answer may appear all at once. Use the final event as authoritative. It includes the complete cited answer or a fallback when validation fails.
 
     curl -N -H 'Content-Type: application/json' -d '{"question":"When will a failed UPI payment be reversed?"}' https://arth-finbase-ai.vercel.app/api/chat/stream
 
-The 26 tests require development dependencies and cover retrieval, citation checks, stream decoding, rejection of unsupported figures, source formats and UI identifiers.
+The 27 tests require development dependencies and cover retrieval, citation checks, stream decoding, rejection of unsupported figures, source formats and UI identifiers.
 
 ## Deploy
 

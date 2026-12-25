@@ -62,7 +62,7 @@ class ExtensionTests(unittest.TestCase):
             self.assertEqual(response.json()['data']['mode'],'abstained')
             model.assert_not_called()
 
-    def stream(self,good):
+    def stream(self,good,recover=False):
         question='What is the fixed deposit premature withdrawal penalty?'
         hits=get_index().retrieve(question,k=6)
         index,quote=next((i,line) for i,h in enumerate(hits,1) for line in h.doc['text'].splitlines() if '1.00%' in line)
@@ -73,6 +73,9 @@ class ExtensionTests(unittest.TestCase):
                 yield 'data: '+json.dumps({'choices':[{'delta':{'content':raw[i:i+11]}}]})
             yield 'data: [DONE]'
         http=MagicMock()
+        retry_claim=dict(claim,answer=quote) if recover else claim
+        reply=json.dumps({"supported":True,"claims":[retry_claim]})
+        http.__enter__.return_value.post.return_value.json.return_value={"choices":[{"message":{"content":reply}}]}
         http.__enter__.return_value.stream.return_value.__enter__.return_value.iter_lines.return_value=chunks()
         with patch('finbase.generation.get_provider',return_value=('gemini','https://example.invalid','mock','mock')),patch('finbase.generation.httpx.Client',return_value=http):
             response=self.client.post('/api/chat/stream',json={'question':question})
@@ -98,3 +101,10 @@ class ExtensionTests(unittest.TestCase):
     def test_stream_validation(self):
         self.assertEqual(self.client.post('/api/chat/stream',json={'question':' '}).status_code,422)
         self.assertEqual(self.client.post('/api/chat/stream',json={'question':'What is KYC?','category':'bad'}).status_code,422)
+
+    def test_checked_retry(self):
+        events=self.stream(False,True)
+        self.assertEqual(events[-1]['data']['mode'],'llm')
+        claim=events[-1]['data']['claims'][0]
+        self.assertEqual(claim['text'],claim['quote'])
+        self.assertNotIn('99.99%',str(events))

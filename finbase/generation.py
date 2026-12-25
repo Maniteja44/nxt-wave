@@ -144,6 +144,25 @@ def generate_events(question,hits,allow_llm=True,stream=True):
         claims=validate_claims(payload,hits)
         if claims:return claims,"llm",model,None
         log.warning("LLM result did not pass citation/numeric validation")
+        # One bounded recovery on invalid content only. Never retry a provider error.
+        if stream:
+            request=dict(data,stream=False)
+            request["messages"]=[{"role":"system","content":SYSTEM+
+                " Use one or two directly relevant sentences copied verbatim. "
+                "For each, set answer and quote to the identical full sentence. "
+                "Keep all currency, units and punctuation unchanged. Do not combine passages."},
+                data["messages"][1]]
+            with httpx.Client(timeout=httpx.Timeout(12.0,connect=4.0)) as client:
+                retry=client.post(url,headers=headers,json=request)
+                retry.raise_for_status()
+                text=retry.json()["choices"][0]["message"]["content"]
+            text=re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$","",text.strip(),flags=re.I)
+            obj=json.loads(text)
+            checked=validate_claims(obj,hits)
+            if checked and all(c["text"]==c["quote"] for c in checked):
+                if not sent:
+                    for claim in checked:yield {"event":"claim","claim":claim}
+                return checked,"llm",model,"Gemini selected verified source sentences on retry."
         return extractive(question,hits),"extractive",None,"Generated response failed evidence checks; exact excerpts are displayed."
     except Exception as exc:
         log.warning("Generation unavailable: %s status=%s",type(exc).__name__,getattr(getattr(exc,"response",None),"status_code",None))
