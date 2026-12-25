@@ -12,7 +12,7 @@ def get_provider():
     """Use free-tier Gemini by default. Paid-capable providers require explicit opt-in."""
     provider=os.getenv("LLM_PROVIDER","gemini").strip().lower()
     if provider=="gemini":
-        token=os.getenv("GEMINI_API_KEY")
+        token=os.getenv("GEMINI_API_KEY") or os.getenv("Gemini_api_key")
         if token:
             return "gemini","https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",token,os.getenv("LLM_MODEL") or "gemini-3.1-flash-lite"
     elif provider=="gateway":
