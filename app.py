@@ -5,11 +5,11 @@ from pathlib import Path
 from collections import defaultdict,deque
 from typing import Literal
 from fastapi import FastAPI,HTTPException,Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse,StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel,Field
 from finbase.retrieval import get_index, rewrite, INJECTION
-from finbase.generation import generate,get_provider,ABSTAIN
+from finbase.generation import generate,generate_events,get_provider,ABSTAIN
 
 logging.basicConfig(level=logging.INFO)
 log=logging.getLogger("finbase")
@@ -47,6 +47,18 @@ def evaluation():
 
 @app.post("/api/chat")
 def chat(body:ChatRequest,request:Request):
+    return prepare(body,request,False)
+
+@app.get("/api/evaluation/cases")
+def cases():
+    return [dict(c,split=split) for split,name in [("development","eval_set"),("holdout","holdout_set")]
+            for c in json.loads((ROOT/f"data/{name}.json").read_text())]
+
+@app.post("/api/chat/stream",response_class=StreamingResponse)
+def stream_chat(body:ChatRequest,request:Request):
+    return prepare(body,request,True)
+
+def prepare(body,request,stream):
     start=time.perf_counter()
     q=body.question.strip()
     if len(q)<2:raise HTTPException(422,"Please enter a question.")
@@ -61,12 +73,23 @@ def chat(body:ChatRequest,request:Request):
     if len(window)>=12:raise HTTPException(429,"Please wait a minute before another question.")
     window.append(now)
     effective=rewrite(q,[m.model_dump() for m in body.history])
-    if INJECTION.search(effective):
-        return {"answer":ABSTAIN,"claims":[],"sources":[],"retrieval":[],"mode":"abstained","model":None,"notice":"Only knowledge-base questions are supported.","confidence":"insufficient","query":effective,"latency_ms":round((time.perf_counter()-start)*1000)}
-    hits=i.retrieve(effective,k=6,category=body.category)
-    if not i.relevant(effective,hits):
-        return {"answer":ABSTAIN,"claims":[],"sources":[],"retrieval":[],"mode":"abstained","model":None,"notice":None,"confidence":"insufficient","query":effective,"latency_ms":round((time.perf_counter()-start)*1000)}
-    claims,mode,model,notice=generate(effective,hits)
+    blocked=bool(INJECTION.search(effective))
+    hits=[] if blocked else i.retrieve(effective,k=6,category=body.category)
+    supported=not blocked and i.relevant(effective,hits)
+    def events():
+        if not supported:
+            result=([],"abstained",None,"Only knowledge-base questions are supported." if blocked else None)
+        elif stream:
+            yield {"event":"retrieved","count":len(hits)}
+            result=yield from generate_events(effective,hits)
+        else:
+            result=generate(effective,hits)
+        yield {"event":"final","data":finish(effective,hits,start,*result)}
+    if not stream:return next(events())["data"]
+    return StreamingResponse((json.dumps(e)+"\n" for e in events()),
+        media_type="application/x-ndjson",headers={"Cache-Control":"no-store, no-transform","X-Accel-Buffering":"no"})
+
+def finish(effective,hits,start,claims,mode,model,notice):
     ids={c["source_id"] for c in claims}
     sources=[h.public() for h in hits if h.doc["id"] in ids]
     latency=round((time.perf_counter()-start)*1000)

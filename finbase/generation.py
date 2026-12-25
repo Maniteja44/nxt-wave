@@ -85,6 +85,26 @@ def extractive(question,hits):
     return claims
 
 def generate(question,hits,allow_llm=True):
+    try:
+        next(generate_events(question,hits,allow_llm,False))
+    except StopIteration as done:
+        return done.value
+    raise RuntimeError("Unexpected stream")
+
+def parsed_claims(raw):
+    """Decode only complete objects in the top-level supported claims array."""
+    match=re.match(r'^\s*(?:```(?:json)?\s*)?\{\s*"supported"\s*:\s*true\s*,\s*"claims"\s*:\s*\[',raw)
+    if not match:return
+    tail=raw[match.end():].lstrip()
+    for _ in range(6):
+        try: obj,end=json.JSONDecoder().raw_decode(tail)
+        except ValueError:return
+        yield obj
+        tail=tail[end:].lstrip()
+        if not tail.startswith(","):return
+        tail=tail[1:].lstrip()
+
+def generate_events(question,hits,allow_llm=True,stream=True):
     provider=get_provider() if allow_llm else None
     if not provider:
         return extractive(question,hits),"extractive",None,"LLM not configured; exact excerpts are displayed."
@@ -93,9 +113,31 @@ def generate(question,hits,allow_llm=True):
     data={"model":model,"messages":[{"role":"system","content":SYSTEM},{"role":"user","content":json.dumps({"question":question,"sources":sources},ensure_ascii=False)}],"temperature":0.1,"max_tokens":1400}
     try:
         with httpx.Client(timeout=httpx.Timeout(23.0,connect=5.0)) as client:
-            res=client.post(url,headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"},json=data)
-            res.raise_for_status();out=res.json()
-        raw=out["choices"][0]["message"]["content"]
+            headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"}
+            if stream:
+                raw=""
+                sent=0
+                data["stream"]=True
+                with client.stream("POST",url,headers=headers,json=data) as res:
+                    res.raise_for_status()
+                    for line in res.iter_lines():
+                        if not line.startswith("data:"):continue
+                        part=line[5:].strip()
+                        if part=="[DONE]":break
+                        choices=json.loads(part).get("choices") or []
+                        if not choices:continue
+                        raw+=choices[0].get("delta",{}).get("content") or ""
+                        if "}" not in raw:continue
+                        for n,obj in enumerate(parsed_claims(raw)):
+                            if n<sent:continue
+                            checked=validate_claims({"supported":True,"claims":[obj]},hits)
+                            if not checked:break
+                            sent+=1
+                            yield {"event":"claim","claim":checked[0]}
+            else:
+                res=client.post(url,headers=headers,json=data)
+                res.raise_for_status()
+                raw=res.json()["choices"][0]["message"]["content"]
         raw=re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$","",raw.strip(),flags=re.I)
         payload=json.loads(raw)
         if payload.get("supported") is False:return [],"llm",model,None
@@ -104,5 +146,5 @@ def generate(question,hits,allow_llm=True):
         log.warning("LLM result did not pass citation/numeric validation")
         return extractive(question,hits),"extractive",None,"Generated response failed evidence checks; exact excerpts are displayed."
     except Exception as exc:
-        log.warning("Generation unavailable: %s",type(exc).__name__)
+        log.warning("Generation unavailable: %s status=%s",type(exc).__name__,getattr(getattr(exc,"response",None),"status_code",None))
         return extractive(question,hits),"extractive",None,"Generation temporarily unavailable; exact excerpts are displayed."
