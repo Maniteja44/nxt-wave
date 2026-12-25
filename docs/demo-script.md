@@ -1,0 +1,14 @@
+# ARTH assignment demo — maximum 5 minutes
+
+| Time | On-screen action | Talking points |
+|---|---|---|
+| 0:00–0:25 | Open FinBase AI | “This is a retrieval-augmented financial customer support assistant. It answers from the provided policy knowledge base and displays evidence, instead of relying on an LLM’s memory.” |
+| 0:25–1:05 | Open Knowledge base and architecture in README | “I indexed six PDFs covering deposits, payments, credit cards, savings, loans and KYC. There are 152 pages and 738 chunks. PDF layout extraction preserves policy headings, table rows and references. I clean the currency glyph and retain page, section and document metadata.” |
+| 1:05–1:45 | Show ingestion and retrieval files | “The embedding model uses TF-IDF and truncated SVD to create 128-dimensional local semantic embeddings. The store is immutable NumPy arrays. I use cosine search and BM25, fuse results, then rerank using relevance, heading coverage and duplicate FAQ removal. Exact vector search is sufficient for this corpus.” |
+| 1:45–2:40 | Ask “What is the personal loan foreclosure charge within 18 months?” | “The system retrieves policy excerpts and passes them with the query to the configured Gemini model. Each claim needs a source ID and verbatim quote. The backend validates source citations and numeric facts. If an LLM is unavailable, the interface clearly indicates exact-evidence mode. Here is the cited section and source passage.” |
+| 2:40–3:10 | Follow up “And after 24 months?”; ask UPI question | “Follow-up rewriting includes the prior user topic. The customer can switch categories. The UPI reversal example shows why business days and calendar days must be kept distinct.” |
+| 3:10–3:35 | Ask off-topic query and injection attempt | “The assistant abstains for irrelevant or unsupported questions and treats input as untrusted. It does not perform account actions.” |
+| 3:35–4:15 | Open Evaluation tab then API docs | “I evaluated dense search, BM25 and hybrid retrieval on 28 labeled development cases. The dashboard reports recall@5, MRR, expected-phrase accuracy, abstention and exact citation checks. These are measured offline development-set values, not a semantic human assessment of every generated answer. The automated tests cover critical paths.” |
+| 4:15–4:50 | Show repository and deployment | “The trade-offs are the lightweight corpus-specific embeddings versus pretrained embeddings, a fixed local index versus a mutable database, and source-level validation versus full entailment checking. For production I would add unseen evaluation cases, a stronger multilingual embedding and reranker, distributed rate limiting, model budgets and ongoing monitoring.” |
+
+Before recording verify the actual running generation mode with /api/health and ask a real question. Report only the live behavior observed. Do not claim Gemini generated an answer if the UI shows evidence mode. Keep the recording under five minutes.

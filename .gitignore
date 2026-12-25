@@ -1,9 +1,21 @@
 .env
+.env.*
+!.env.example
 __pycache__/
 *.pyc
-.pytest_cache/
 .venv/
-runs/
-replay/_*/
-replay/*/_prompts/
-VIDEO_SCRIPT.md
+.vercel/
+.pytest_cache/
+knowledge/*.pdf
+# Local credentials, private key material, and OS/editor files
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+secrets*.json
+secrets*.toml
+.netrc
+.DS_Store
+.vscode/
+.idea/

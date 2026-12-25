@@ -1,0 +1,229 @@
+{
+  "mode": "Offline verbatim-excerpt baseline (LLM evaluation requires configured model)",
+  "cases": 14,
+  "answerable": 12,
+  "unanswerable": 2,
+  "retrieval": {
+    "dense": {
+      "recall_at_5": 0.8333,
+      "mrr_at_5": 0.7083
+    },
+    "bm25": {
+      "recall_at_5": 1.0,
+      "mrr_at_5": 0.8083
+    },
+    "hybrid": {
+      "recall_at_5": 1.0,
+      "mrr_at_5": 0.875
+    }
+  },
+  "answer_correctness": 1.0,
+  "abstention_accuracy": 1.0,
+  "citation_accuracy": 1.0,
+  "groundedness_proxy": "Exact substring evidence check; no semantic entailment claim.",
+  "seconds": 1.12,
+  "details": [
+    {
+      "question": "How little money can I use to open a fixed deposit?",
+      "file": "sample_1.pdf",
+      "section": "Section 1",
+      "expected": [
+        "₹1,000"
+      ],
+      "top_file": "sample_1.pdf",
+      "top_section": "Section 2",
+      "retrieved": true,
+      "answer_correct": true,
+      "citation_valid": true,
+      "abstained": false,
+      "answer_excerpt": "FinBase offers digital Fixed Deposits starting with a minimum deposit of ₹1,000 up to ₹50,00,000 per booking: Premature Withdrawal Permitted: Customers may break or liquidate their Fixed Deposit at any time through the FinBase App. 7-Day Minimum Holding Rule: If a Fixed Deposit is closed prematurely within 7 days from the booking date, zero interest is payable under RBI regulations. Under Section 1, the maximum deposit amount per single booking is ₹50,00,000 (50 Lakhs). [Reference Wealth Guidelines: Clause WLTH-POL-069]."
+    },
+    {
+      "question": "Is there an interest payout if I break a fixed deposit after five days?",
+      "file": "sample_1.pdf",
+      "section": "Section 2",
+      "expected": [
+        "zero interest"
+      ],
+      "top_file": "sample_1.pdf",
+      "top_section": "Section 2",
+      "retrieved": true,
+      "answer_correct": true,
+      "citation_valid": true,
+      "abstained": false,
+      "answer_excerpt": "7-Day Minimum Holding Rule: If a Fixed Deposit is closed prematurely within 7 days from the booking date, zero interest is payable under RBI regulations. Under Section 2, a penalty of 1.00% is deducted from the applicable interest rate for the period the deposit actually ran. If closed within 7 days, zero interest is paid. [Reference Wealth Guidelines: Clause WLTH-POL-002]. Senior Citizen Rate Advantage: Senior citizen depositors aged 60 years and above are entitled to an additional interest rate of 0.50% p.a. across all deposit tenures. Fixed Deposit (1-2 Yr) | ₹1,000 | Instant Break | Nil (DICGC Insured) | Partner Bank"
+    },
+    {
+      "question": "How many outbound UPI payments can I make in a day?",
+      "file": "sample_2.pdf",
+      "section": "Section 1",
+      "expected": [
+        "20"
+      ],
+      "top_file": "sample_2.pdf",
+      "top_section": "Section 1",
+      "retrieved": true,
+      "answer_correct": true,
+      "citation_valid": true,
+      "abstained": false,
+      "answer_excerpt": "Under Section 1, the daily UPI limit is ₹1,00,000 or a maximum of 20 outbound transactions per rolling 24-hour window. [Reference Payments SOP Section: Clause PAY-SOP-024]. Transaction Frequency Limit: Maximum 20 outbound UPI payments per rolling 24-hour window. Standard Daily UPI Limit: Up to ₹1,00,000 per calendar day across peer-to-peer (P2P) transfers. Outward UPI payments are restricted to a maximum cumulative limit of ₹5,000 for the initial 24 hours following the PIN reset."
+    },
+    {
+      "question": "What is the provisional credit turnaround for an eligible merchant dispute?",
+      "file": "sample_2.pdf",
+      "section": "Section 3",
+      "expected": [
+        "7 working days"
+      ],
+      "top_file": "sample_2.pdf",
+      "top_section": "Section 3",
+      "retrieved": true,
+      "answer_correct": true,
+      "citation_valid": true,
+      "abstained": false,
+      "answer_excerpt": "Under Section 3, eligible disputed merchant transactions receive provisional credit within 7 business days while bank arbitration proceeds. For eligible merchant disputes, provisional credit is credited to the customer's savings account within 7 working days while bank arbitration proceeds. Customers can dispute unauthorized, double, or incorrect merchant debits through the FinBase App under 'Transaction Details -> Report Issue' within 3 calendar days of transaction occurrence."
+    },
+    {
+      "question": "Does the Neo card include complimentary airport lounges?",
+      "file": "sample_3.pdf",
+      "section": "Section 1",
+      "expected": [
+        "No complimentary airport lounge"
+      ],
+      "top_file": "sample_3.pdf",
+      "top_section": "Section 23",
+      "retrieved": true,
+      "answer_correct": true,
+      "citation_valid": true,
+      "abstained": false,
+      "answer_excerpt": "Airport Lounge Access: No complimentary airport lounge access is included on the Neo tier. No. Under Section 1.1, the FinBase Neo Credit Card is 100% Lifetime Free with zero joining and zero renewal fees. [Reference Cardholder Agreement Section: Clause CC-RULE-023]."
+    },
+    {
+      "question": "How often is credit card limit enhancement evaluated?",
+      "file": "sample_3.pdf",
+      "section": "Section 2",
+      "expected": [
+        "6 months"
+      ],
+      "top_file": "sample_3.pdf",
+      "top_section": "Section 2",
+      "retrieved": true,
+      "answer_correct": true,
+      "citation_valid": true,
+      "abstained": false,
+      "answer_excerpt": "Automated Limit Enhancement: Evaluated every 6 months for accounts demonstrating 100% on-time minimum payment track record and credit utilization maintained below 40%. Under Section 2, credit limit enhancement eligibility is reviewed automatically every 6 months based on payment history and low utilization. FinBase Credit Card Operations Standard FB-CCO-015 outlines tokenization, fraud scoring, and chargeback protocols. Temporary Limit Enhancements: Available for festive or medical emergencies through in-app approval for up to 30 days."
+    },
+    {
+      "question": "How frequently is savings interest deposited?",
+      "file": "sample_4.pdf",
+      "section": "Section 2",
+      "expected": [
+        "quarterly"
+      ],
+      "top_file": "sample_4.pdf",
+      "top_section": "Section 2",
+      "retrieved": true,
+      "answer_correct": true,
+      "citation_valid": true,
+      "abstained": false,
+      "answer_excerpt": "Interest is compounded on a quarterly basis and deposited directly into the savings account. Under Section 2, the first ₹1,00,000 earns 3.50% p.a., while the incremental ₹4,00,000 earns 6.00% p.a. Interest is calculated on daily closing balance. [Reference Savings Account Manual Section: Clause SAV-RULE-002]. Under Section 2, interest is credited quarterly into the account on March 31, June 30, September 30, and December 31. [Reference Savings Account Manual Section: Clause SAV-RULE-007]. FinBase calculates interest on daily end-of-day balances, credited quarterly to the account on March 31, June 30, September 30, and December 31:"
+    },
+    {
+      "question": "Are there charges for NEFT or RTGS transfers for Full-KYC savings accounts?",
+      "file": "sample_4.pdf",
+      "section": "Section 3",
+      "expected": [
+        "free"
+      ],
+      "top_file": "sample_4.pdf",
+      "top_section": "Section 3",
+      "retrieved": true,
+      "answer_correct": true,
+      "citation_valid": true,
+      "abstained": false,
+      "answer_excerpt": "No. Under Section 3, all digital IMPS, NEFT, and RTGS outward transfers are 100% free with zero transaction fees. [Reference Savings Account Manual Section: Clause SAV-RULE-005]. NEFT & RTGS Transfers: Completely free with zero transaction fees and no upper limit for Full-KYC accounts. NEFT & RTGS Transfers | ₹0 (Free) | Digital channels"
+    },
+    {
+      "question": "What is the charge for a personal loan mandate bounce?",
+      "file": "sample_5.pdf",
+      "section": "Section 5",
+      "expected": [
+        "₹500"
+      ],
+      "top_file": "sample_5.pdf",
+      "top_section": "Section 21",
+      "retrieved": true,
+      "answer_correct": true,
+      "citation_valid": true,
+      "abstained": false,
+      "answer_excerpt": "Cheque/Mandate Bounce Charge: ₹500 + 18% GST per bounce occurrence. As per Section 4.2, if the personal loan is foreclosed after completing 24 months, the applicable charge is reduced to 1.5% of the outstanding principal plus 18% GST. [Reference Policy Section: Clause PL-REG-012]. According to FinBase Personal Loan Policy Section 4.2, because the loan is closed prior to completing 24 months, the applicable foreclosure charge is 3% of the outstanding principal balance plus 18% GST. [Reference Policy Section: Clause PL-REG-021]. Mandate / Cheque Bounce Fee | ₹500 per bounce | 18% GST Extra | Incurred on payment failure"
+    },
+    {
+      "question": "What is the minimum age to apply for a personal loan?",
+      "file": "sample_5.pdf",
+      "section": "Section 2",
+      "expected": [
+        "21 years"
+      ],
+      "top_file": "sample_5.pdf",
+      "top_section": "Section 2",
+      "retrieved": true,
+      "answer_correct": true,
+      "citation_valid": true,
+      "abstained": false,
+      "answer_excerpt": "Minimum Age: 21 years completed at the date of loan application submission. Maximum Age: 58 years at loan application (or 60 years at the scheduled loan maturity date, whichever is earlier). Standard processing fee is 1.5% of the gross sanctioned loan amount, subject to a minimum of ₹1,000 and a maximum of ₹15,000. Salaried applicants must have a minimum net monthly in-hand salary of ₹25,000 credited directly to their bank account, as outlined in Section 2.2. [Reference Policy Section: Clause PL-REG-006]."
+    },
+    {
+      "question": "Can I reactivate a dormant account by calling phone support?",
+      "file": "sample_6.pdf",
+      "section": "Section 4",
+      "expected": [
+        "cannot be performed over phone support"
+      ],
+      "top_file": "sample_6.pdf",
+      "top_section": "Section 4",
+      "retrieved": true,
+      "answer_correct": true,
+      "citation_valid": true,
+      "abstained": false,
+      "answer_excerpt": "Under Section 4, you can reactivate your account by completing an in-app digital re-KYC self-declaration and a 1-minute video verification. Under Section 4, an account becomes Inactive after 12 continuous months of no customer transactions, and becomes Dormant after 24 continuous months. [Reference KYC & Security Manual: Clause SEC-POL-023]. Dormant Account: If no customer transactions occur for 24 continuous months, the account automatically transitions to Dormant status. Reactivation Procedure: Reactivation cannot be performed over phone support. The customer must complete a 1-minute digital re-KYC self-declaration and video verification via the FinBase App."
+    },
+    {
+      "question": "What is the monthly credit transaction cap on minimum KYC?",
+      "file": "sample_6.pdf",
+      "section": "Section 1",
+      "expected": [
+        "₹10,000"
+      ],
+      "top_file": "sample_6.pdf",
+      "top_section": "Section 1",
+      "retrieved": true,
+      "answer_correct": true,
+      "citation_valid": true,
+      "abstained": false,
+      "answer_excerpt": "Under Section 1, Minimum KYC accounts have a monthly credit limit of ₹10,000 and an annual limit of ₹1,00,000, valid for 12 months. Validity: Strictly valid for 12 months, within which Full Video KYC must be completed to prevent account restriction. Minimum KYC (Digital Onboarding): Account Opening: Paperless digital onboarding via Aadhaar OTP and Video KYC in under 5 minutes."
+    },
+    {
+      "question": "Book a hotel room in Mumbai.",
+      "expected": [],
+      "top_file": "sample_1.pdf",
+      "top_section": "Section 1",
+      "retrieved": null,
+      "answer_correct": true,
+      "citation_valid": null,
+      "abstained": true,
+      "answer_excerpt": ""
+    },
+    {
+      "question": "What is the interest rate at an unrelated bank?",
+      "expected": [],
+      "top_file": "sample_4.pdf",
+      "top_section": "Section 2",
+      "retrieved": null,
+      "answer_correct": true,
+      "citation_valid": null,
+      "abstained": true,
+      "answer_excerpt": ""
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="FinBase knowledge-base assistant for financial policy questions"><title>FinBase | AI Support</title><link rel="stylesheet" href="/app.css"></head>
+<body>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><div class="logo" aria-hidden="true">F<span>.</span></div><div><strong>FinBase</strong><small>AI SUPPORT</small></div></div>
+  <button id="newChat" class="new-chat"><span>＋</span> New conversation</button>
+  <div class="nav-title">WORKSPACE</div>
+  <nav class="nav" aria-label="Workspace"><button class="nav-link active" data-view="chat"><span>◉</span> Ask assistant</button><button class="nav-link" data-view="documents"><span>▤</span> Knowledge base</button><button class="nav-link" data-view="evaluation"><span>▥</span> Evaluation</button></nav>
+  <div class="nav-title topics-label">KNOWLEDGE TOPICS</div>
+  <div id="topics" class="topics"></div>
+  <div class="sidebar-bottom"><div class="status"><i></i><div><strong>Knowledge base online</strong><small id="sideStatus">Loading index…</small></div></div><a href="/docs" target="_blank" rel="noopener noreferrer">API documentation ↗</a><small>ARTH · Engineering assessment</small></div>
+</aside>
+<main class="main">
+  <header class="topbar"><div><button id="menuBtn" class="menu-btn" aria-label="Toggle navigation">☰</button><span class="breadcrumb">Workspace / </span><strong id="pageTitle">Assistant</strong></div><div class="top-status"><span class="pill"><i></i> <span id="liveStatus">Connecting</span></span><button id="sourcesBtn" class="outline-btn">▤ Sources</button></div></header>
+  <section id="chatView" class="view chat-view">
+    <div class="chat-scroll" id="chatScroll">
+      <div id="welcome" class="welcome">
+        <div class="welcome-tag"><span>✳</span> Document-grounded support</div>
+        <h1>How can we help<br>you <em>today?</em></h1>
+        <p>Ask about FinBase policies, accounts, payments, and more. Every supported answer is linked to the original knowledge base.</p>
+        <div class="example-label">TRY ASKING</div>
+        <div id="examples" class="examples"></div>
+        <div class="quick-note"><span>◎</span> Answers are grounded in 6 policy documents. For unsupported questions, the assistant will tell you.</div>
+      </div>
+      <div id="messages" class="messages" aria-live="polite"></div>
+    </div>
+    <div class="composer-area"><div class="selected-topic" id="topicBadge" hidden></div><form id="chatForm" class="composer"><textarea id="question" rows="1" maxlength="750" placeholder="Ask a financial policy question…" aria-label="Ask a financial policy question" required></textarea><button id="sendBtn" type="submit" aria-label="Send question">↑</button></form><div class="composer-footer"><span>Enter to send · Shift+Enter for a new line</span><span>Assessment knowledge base · Verify important details</span></div></div>
+  </section>
+  <section id="documentsView" class="view content-view" hidden><div class="section-header"><div class="eyebrow">SOURCE LIBRARY</div><h1>Knowledge base</h1><p>Policy documents indexed for semantic and lexical retrieval.</p></div><div id="docStats" class="stat-grid"></div><div id="docList" class="doc-list"></div></section>
+  <section id="evaluationView" class="view content-view" hidden><div class="section-header"><div class="eyebrow">RAG PERFORMANCE</div><h1>Evaluation</h1><p>Measured baseline results from the labeled policy-question set.</p></div><div id="evalStats" class="stat-grid"></div><div id="evalTable"></div></section>
+</main>
+<aside id="sourcePanel" class="source-panel"><div class="source-head"><div><span class="eyebrow">EVIDENCE</span><h2>Source references</h2></div><button id="closeSources" class="icon-btn" aria-label="Close sources">×</button></div><div id="sourceDetail" class="source-detail"><div class="empty-source"><div class="empty-icon">▤</div><h3>Trace every answer</h3><p>When you ask a question, supporting document excerpts and policy references appear here.</p></div></div><div class="source-foot"><span>◎</span> Exact source excerpts are preserved with section, page and document code.</div></aside>
+</div>
+<script src="/app.js" defer></script>
+</body></html>

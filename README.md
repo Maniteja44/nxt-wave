@@ -1,153 +1,139 @@
-# LessonGen: a self-evaluating lesson generator
+# FinBase AI Customer Support Assistant
 
-An agentic system that **writes a beginner lesson, grades it against a hard pass/fail rubric, and rewrites it until it is good enough to ship.** If it still fails after 2 retries, it refuses to ship and flags the lesson for a human.
+A document-grounded FinTech support application built for the ARTH AI/ML engineering assessment. It indexes six FinBase PDF policy documents, retrieves relevant passages, generates constrained answers using an LLM when configured, and shows citations and evidence. The documents are provided assessment material, not verified current information about a real financial institution.
 
-- **Topic for this submission:** Introduction to RAG (Retrieval-Augmented Generation)
-- **Learner:** a 12th-grade graduate from India who studied in a non-English-medium school, has limited English vocabulary, and is starting from zero in AI.
-- **Stack:** Python + LangGraph. Works with any model: Anthropic, OpenAI, Gemini, Groq, AWS Bedrock, or Ollama.
-
-> The reasons behind each design choice (why this structure, this evaluator, and these trade-offs) are in **[DESIGN.md](DESIGN.md)**.
-
----
-
-## How it works
+## Architecture
 
 ```mermaid
-flowchart LR
-    A[load_memory<br/>learned rules + jargon] --> B[plan<br/>analogy, example, outline]
-    B --> C[write<br/>first draft]
-    C --> D{evaluate<br/>7 code checks<br/>+ 6 LLM judges}
-    D -- all 13 pass --> F[decide: SHIPPED]
-    D -- any fail, retries left --> E[revise<br/>targeted fixes<br/>from failure reasons]
-    E --> D
-    D -- any fail, no retries left --> G[decide: BLOCKED<br/>best attempt -> human]
-    F --> H[learn<br/>update memory]
-    G --> H
-    H --> I[report<br/>lesson + rejection log]
+flowchart TD
+    A[Six PDF documents] --> B[Text extraction and cleanup]
+    B --> C[Section and FAQ aware chunks]
+    C --> D[TF-IDF and truncated SVD]
+    D --> E[Read-only dense vector store]
+    C --> F[BM25 lexical index]
+    G[Customer question and recent turns] --> H[Query expansion and follow-up rewrite]
+    H --> E
+    H --> F
+    E --> I[Reciprocal rank fusion and reranking]
+    F --> I
+    I --> J{Relevant evidence?}
+    J -- No --> K[Abstain]
+    J -- Yes --> L[Grounded LLM prompt]
+    L --> M[Validate source IDs, exact quotes and numeric facts]
+    M --> N[Cited answer and evidence]
+    I --> O[Verbatim fallback if generation unavailable]
+    O --> N
+    N --> P[Web interface and source inspector]
 ```
 
-| Step | What it does |
+### Technology choices
+
+| Component | Implementation |
 |---|---|
-| **Topic spec** (`topics/rag.yaml`) | Human-checked ground truth: 8 key points, reference facts, known misconceptions, and a list of jargon words. The writer and the evaluator both use it, so accuracy is checked against facts, not against the model's opinion. |
-| **Plan** | Picks one everyday Indian analogy, designs the worked example, and maps key points to sections. |
-| **Write** | Writes the lesson from a fixed 9-section template: why → what → how → example → limits → recap → glossary → quiz. |
-| **Evaluate** | Runs 13 checks, each either PASS or FAIL. There are no scores, no weights, and no partial credit. The lesson ships only if all 13 pass. |
-| **Revise** | Gets each failed check's reason, the exact problem text, and a fix instruction, plus a list of checks that already pass ("don't break these"). It makes targeted edits and records what it changed. |
-| **Decide** | Ships on a full pass. Otherwise it keeps the best attempt and marks it **NOT SHIPPED**. The loop runs at most 1 + 2 times. |
-| **Learn** | Updates memory: turns failures into writing rules, promotes repeatedly flagged hard words into the rubric, and tracks whether each rule actually helps. |
+| Backend | Python, FastAPI, Pydantic, Uvicorn |
+| UI | Responsive HTML, CSS and JavaScript, no frontend dependencies |
+| PDF ingestion | Poppler `pdftotext -layout`, page/section and FAQ tracking |
+| Embeddings | 128-dimensional corpus-trained latent semantic analysis (word TF-IDF, truncated SVD, L2 normalization) |
+| Vector store | Compressed NumPy arrays plus gzip JSON metadata, exact cosine similarity |
+| Retrieval | BM25, dense vector search, RRF, lexical coverage and heading reranker, normalized FAQ deduplication |
+| Generation | Gemini 2.5 Flash Lite via Vercel AI Gateway or configurable OpenAI-compatible model |
+| Evaluation | Independently executable 28-case labeled development set, expected phrase recall, citation exactness, abstention and retrieval metrics |
+| Hosting | Vercel FastAPI configuration and optional Docker container |
 
-### The rubric (13 hard checkpoints)
+The six assessment documents have 152 pages and 738 indexed chunks. Section-aware splitting limits chunks to approximately 235 words with one-line overlap and retains source metadata and table rows. Corpus-trained LSA avoids downloading a model at runtime and produces dense vectors that capture local word co-occurrence. Unlike a pretrained neural embedding model, it is less robust on unfamiliar paraphrases. The small immutable vector index uses exact search instead of approximate nearest neighbors because scanning 738 vectors is inexpensive. For large or changing datasets, use a managed vector DB and pretrained embeddings.
 
-| # | Check | How it's checked | Passes when |
-|---|---|---|---|
-| 1 | `structure` | code | All 9 sections are present, in teaching order |
-| 2 | `length` | code | 900–2,600 words |
-| 3 | `readability` | code | Flesch-Kincaid grade ≤ 8, average sentence ≤ 15 words |
-| 4 | `sentence_length` | code | No sentence over 30 words |
-| 5 | `glossary_coverage` | code | Every jargon word used is in the Glossary |
-| 6 | `misconception_tripwire` | code | No dangerous misconception is stated as fact (negation-aware) |
-| 7 | `quiz_format` | code | 3–5 questions, each with an answer |
-| 8 | `accuracy` | LLM judge | Every claim matches the reference facts, including quiz answers |
-| 9 | `key_points` | LLM judge | Every key point is taught, **proved with a quote that code verifies** |
-| 10 | `jargon_explained` | LLM judge | Each term is explained at first use, not only in the glossary |
-| 11 | `plain_language` | LLM judge | No idioms, no rare or formal words, no unfamiliar cultural references |
-| 12 | `examples` | LLM judge | An everyday analogy, plus a worked example showing question → retrieved text → prompt → answer |
-| 13 | `flow` | LLM judge | Ideas come before they are used, there are no contradictions, and the example matches the steps |
+## Run locally
 
-Print it any time with `python -m lessongen rubric`.
-
----
-
-## Setup
+Python 3.12 is used for development. From the project root:
 
 ```bash
-git clone <this repo> && cd lessongen
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env        # then set LLM_PROVIDER and the matching API key
+python -m venv .venv
+source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-There is no paid key? Gemini (`LLM_PROVIDER=gemini`) and Groq (`LLM_PROVIDER=groq`) both have free tiers. For Bedrock, set `LLM_PROVIDER=bedrock`, `AWS_REGION`, and `LLM_MODEL` to a model or inference-profile ID you have access to.
+Open http://127.0.0.1:8000 and http://127.0.0.1:8000/docs.
 
-**Recommended:** use a different model as the judge (`JUDGE_PROVIDER` / `JUDGE_MODEL`), so the writer is not grading its own homework.
+Existing index artifacts in `data/` allow local startup without raw PDFs or external services. If generation credentials are absent, the UI clearly labels retrieved verbatim evidence mode. To exercise the genuine RAG generation path locally, set one of these **in your environment** (never commit credentials):
 
-## Run
-
-```bash
-# 1. Full loop: generate -> evaluate -> regenerate until it ships
-python -m lessongen run --topic "Introduction to RAG"
-
-# 2. Show the evaluator catching a deliberate error. The first draft is corrupted,
-#    the evaluator rejects it, and the reviser fixes it.
-python -m lessongen run --topic "Introduction to RAG" --inject-error misconception
-#    error kinds: misconception | jargon | long_sentence | drop_example | wrong_quiz | all
-
-# 3. Evaluate any lesson file. Add --code-only to skip the LLM judges (no API key needed).
-python -m lessongen evaluate output/lesson.md --inject-error jargon
-python -m lessongen evaluate tests/fixtures/good_lesson.md --code-only --inject-error all
-
-# 4. Give human feedback. It becomes memory: writing rules, enforced jargon, judge calibration.
-python -m lessongen feedback "My students did not understand the word 'semantic'"
-python -m lessongen feedback --check plain_language --calibrate "Do not flag 'chatbot'; students know it."
-python -m lessongen feedback --rule "Use rupees, not dollars, in money examples."
-
-# 5. See what the system has learned across runs
-python -m lessongen memory
-```
-
-Exit codes: `0` = shipped, `2` = blocked (needs human review), `3` = LLM/config error.
-
-### Offline demo (no API key)
-
-```bash
-bash replay/demo.sh
-```
-
-This runs the **real pipeline end-to-end** with `LLM_PROVIDER=replay`, where pre-written responses stand in for the model (see [replay/README.md](replay/README.md)). Run 1 injects a misconception into a draft that also has natural mistakes. The draft is rejected on 7 checks, revised, and shipped on attempt 2, and memory learns 3 rules. Run 2 shows those rules in the writer's prompt and ships on the first attempt. Every prompt sent is saved to `replay/run*/_prompts/`.
-
-## Outputs
-
-| Path | Contents |
+| Environment variable | Description |
 |---|---|
-| `output/lesson.md` | The final lesson that passed. If it was blocked, the file is `lesson_NEEDS_REVIEW.md` and has a warning banner. |
-| `output/rejection_log.md` | A scoreboard of every check on every attempt; what failed, why, and the quoted evidence; what the reviser changed; and what memory learned. |
-| `runs/<run_id>/` | The full audit trail: `plan.json`, `attempt_N.md`, `eval_attempt_N.json`, and `rejection_log.json` |
-| `memory/memory.json` | Persistent memory, shared across runs. Human-readable. |
+| AI_GATEWAY_API_KEY | Vercel AI Gateway credential for local use |
+| VERCEL_OIDC_TOKEN | Automatically supplied by Vercel if project OIDC is enabled |
+| OPENAI_API_KEY | Alternative direct OpenAI API credential |
+| LLM_MODEL | Defaults to google/gemini-2.5-flash-lite with Gateway, gpt-4o-mini with OpenAI |
 
-## Memory and self-evolution
+The application uses the official Vercel OpenAI-compatible endpoint https://ai-gateway.vercel.sh/v1/chat/completions. All model calls happen on the backend. No secret is exposed to the browser. A model call can fail due to quota, permission or networking. In that case, the application supplies exact evidence with an explanatory notice. Gateway requests may consume existing free credits or paid usage depending on the account; configure a budget before exposing the demo publicly for extended periods.
 
-`memory/memory.json` persists across runs and is updated after every run:
+## Rebuild the index
 
-- **Prompt evolution:** a reflector step turns this run's failures into short, general writing rules (for example, "Define every technical word the first time you use it"). The top rules are added to the planner and writer prompts on the next run. Each rule tracks how often its check passed on the first try when the rule was applied. A rule that keeps failing is flagged as *ineffective*, and the reflector rewrites it.
-- **Rubric evolution:** words the judges flag as hard for this learner are counted. Once a word is flagged in 2 runs, it becomes an enforced jargon term, so the deterministic glossary check now requires it to be defined.
-- **Judge calibration:** human corrections (for example, "this was a false positive") are stored per check and added to that judge's prompt.
-- **Stats:** per-check failure rates and the first-attempt pass rate across runs, shown by `python -m lessongen memory`.
-
-## Tests (offline, no API key)
+Place the six supplied `sample_1.pdf`–`sample_6.pdf` files in `knowledge/`. Originals are included in the private portable project archive, but intentionally ignored by Git. Install Poppler and development dependencies; on Linux/macOS:
 
 ```bash
-pytest -q
+python -m pip install -r requirements-dev.txt
+python scripts/ingest.py
+python scripts/evaluate.py
 ```
 
-18 tests drive the real LangGraph loop with a scripted fake LLM. They cover every injected error being caught; the loop fixing an error on retry; the loop stopping and blocking after the maximum retries; a judge that "passes" with a made-up quote being overruled; a judge crash counting as FAIL; learned rules appearing in the next run's prompt; a repeatedly flagged word becoming an enforced rubric term; and the replay demo running end-to-end.
+Ingestion extracts all pages, omits the table of contents from search, normalizes NFKC text, preserves numerical policy details and converts the source PDF's black currency-glyph substitute only when immediately preceding an amount. PDF sources include formatted tables whose column layout remains important. Excerpts preserve vertical separators, section, page and document code. Documents are fingerprinted with SHA-256, and the index is rebuilt deterministically. Runtime does not re-embed documents on each request.
 
-## Repository layout
+## API
 
+| Route | Purpose |
+|---|---|
+| GET / | Chat interface |
+| GET /api/health | Index and generation configuration |
+| GET /api/documents | All six source documents, pages, fingerprints and chunks |
+| POST /api/chat | Question, optionally category and bounded conversation history |
+| GET /api/evaluation | Development-set evaluation report |
+| GET /docs | OpenAPI interactive documentation |
+
+Example:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/chat -H 'Content-Type: application/json' -d '{"question":"What is the foreclosure charge if I close a personal loan within 18 months?","history":[]}'
 ```
-lessongen/
-  graph.py         LangGraph state machine (nodes, routing, termination)
-  agents.py        planner, writer, reviser
-  evaluator.py     runs all checks; LLM-judge guards (quote verification, consistency)
-  checks_code.py   7 deterministic checks
-  rubric.py        check definitions + thresholds + lesson template
-  prompts.py       every prompt in one file
-  memory.py        persistent memory + rule effectiveness tracking
-  learn.py         reflector (failures -> rules) and human feedback
-  inject.py        deliberate-error injection for demos and tests
-  report.py        rejection log + run artefacts
-  topic_spec.py    load the curated spec, or draft one for a new topic (marked unverified)
-  llm.py           provider-agnostic client (Anthropic/OpenAI/Gemini/Groq/Bedrock/Ollama) + replay mode
-topics/rag.yaml    human-curated ground truth for the RAG lesson
-replay/           offline demo: pre-written model responses for 2 runs (bash replay/demo.sh)
-tests/             offline test suite + fixtures
+
+Response fields include answer, claims with `source_id` and exact quote, sources containing file/page/section metadata, retrieval scores, mode, evidence confidence label, rewritten query and latency. Evidence confidence reflects retrieval relevance and is not a calibrated probability of correctness. A proper LLM response is only labeled `llm` after source quote and number validation. Extractive evidence is kept explicitly distinct from LLM generation.
+
+## Security and hallucination mitigation
+
+- Treat retrieved excerpts and user text as untrusted data, delimit them in the prompt, and deny instruction override attempts.
+- Rerank before generation and refuse unsupported or out-of-scope questions when relevance and coverage are insufficient.
+- Prefer canonical clauses and show source conflicts rather than guessing; FAQ references can contradict policy numbering.
+- Validate emitted source IDs, exact evidence quote substrings and numeric values before accepting generated claims.
+- No transaction execution, account lookup or personal financial decisions. Do not enter account numbers, identity details, PINs or passwords.
+- Constrain question/history length and generation size. Client state is in memory; no persistent query logs are created by application code. Standard hosting logs may exist.
+- Per-instance rate limiting is a demo safeguard, not a distributed production rate limit. Limit public access/usage via managed rate limiting and gateway budgets in a production deployment.
+- Quote and numeric checks do not establish semantic entailment; human evaluation or an independent entailment model is still necessary.
+
+## Evaluation and tests
+
+```bash
+python scripts/evaluate.py
+python -m unittest discover -s tests -v
 ```
+
+The evaluation report is produced by code from a labeled development dataset (24 answerable and four deliberately unsupported or malicious queries). The offline mode uses only retrieved verbatim evidence. Expected phrase accuracy checks for the specified literal facts within excerpts; it is not a human-graded end-to-end answer score. Citation accuracy measures whether quotes are exact substrings of the cited chunk. Use a separate held-out set for unbiased performance estimation. The current development results are in `data/evaluation.json` and visible in the Evaluation tab. Comparing dense, BM25 and hybrid retrieval makes trade-offs visible. The hybrid system is not guaranteed to outperform BM25 on every query, particularly with wording from the source corpus.
+
+A separate 14-case held-out set (12 answerable, two unsupported) was evaluated after freezing the retrieval and generation logic. See `data/holdout_evaluation.json`. It achieved recall@5 of 1.0 for BM25 and hybrid, with hybrid MRR@5 0.875, expected-phrase accuracy 1.0 and abstention accuracy 1.0. The sample is small and uses the same supplied knowledge base.
+
+The 16 unit/integration tests cover corpus completeness, retrieval, source validation, category filtering, conversation rewrite, API responses and safeguards. A mocked provider response additionally verifies the generation and validation integration. A live LLM run needs an authorized model credential. Local HTML/JS route and syntax tests passed; full browser smoke testing is available via `scripts/ui_smoke.py` but was blocked here by a missing Chromium binary. Install Playwright and browsers on a suitable machine and run the script to exercise desktop/mobile UI.
+
+## Deploy
+
+Option A: import this repository into Vercel, select FastAPI, allow Vercel's automatic OIDC project configuration and deploy. If not enabled, configure `AI_GATEWAY_API_KEY` in the project Environment Variables. Ensure production deployment is publicly accessible and does not require Vercel authentication. Use the health endpoint and a chat query to verify the actual generation mode.
+
+Option B: run Docker locally or on a Python-capable hosting provider:
+
+```bash
+docker build -t finbase-ai .
+docker run --rm -p 8000:8000 --env-file .env finbase-ai
+```
+
+Ensure the publicly hosted app can serve both API routes and static UI. Do not enable paid infrastructure without reviewing its costs.
+
+## Suggested five-minute explanation
+
+See [docs/demo-script.md](docs/demo-script.md) for a timed presentation outline. Record a short demonstration using the actual live app and explain the measured results and limitations.

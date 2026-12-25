@@ -1,0 +1,16 @@
+[
+ {"question":"How little money can I use to open a fixed deposit?","file":"sample_1.pdf","section":"Section 1","expected":["₹1,000"]},
+ {"question":"Is there an interest payout if I break a fixed deposit after five days?","file":"sample_1.pdf","section":"Section 2","expected":["zero interest"]},
+ {"question":"How many outbound UPI payments can I make in a day?","file":"sample_2.pdf","section":"Section 1","expected":["20"]},
+ {"question":"What is the provisional credit turnaround for an eligible merchant dispute?","file":"sample_2.pdf","section":"Section 3","expected":["7 working days"]},
+ {"question":"Does the Neo card include complimentary airport lounges?","file":"sample_3.pdf","section":"Section 1","expected":["No complimentary airport lounge"]},
+ {"question":"How often is credit card limit enhancement evaluated?","file":"sample_3.pdf","section":"Section 2","expected":["6 months"]},
+ {"question":"How frequently is savings interest deposited?","file":"sample_4.pdf","section":"Section 2","expected":["quarterly"]},
+ {"question":"Are there charges for NEFT or RTGS transfers for Full-KYC savings accounts?","file":"sample_4.pdf","section":"Section 3","expected":["free"]},
+ {"question":"What is the charge for a personal loan mandate bounce?","file":"sample_5.pdf","section":"Section 5","expected":["₹500"]},
+ {"question":"What is the minimum age to apply for a personal loan?","file":"sample_5.pdf","section":"Section 2","expected":["21 years"]},
+ {"question":"Can I reactivate a dormant account by calling phone support?","file":"sample_6.pdf","section":"Section 4","expected":["cannot be performed over phone support"]},
+ {"question":"What is the monthly credit transaction cap on minimum KYC?","file":"sample_6.pdf","section":"Section 1","expected":["₹10,000"]},
+ {"question":"Book a hotel room in Mumbai.","expected":[]},
+ {"question":"What is the interest rate at an unrelated bank?","expected":[]}
+]
