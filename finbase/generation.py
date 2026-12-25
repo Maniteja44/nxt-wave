@@ -119,7 +119,12 @@ def generate_events(question,hits,allow_llm=True,stream=True):
     _,url,key,model=provider
     sources=[{"id":f"S{i+1}","heading":h.doc["heading"],"subheading":h.doc["subheading"],"text":h.doc["text"]} for i,h in enumerate(hits)]
     data={"model":model,"messages":[{"role":"system","content":SYSTEM},{"role":"user","content":json.dumps({"question":question,"sources":sources},ensure_ascii=False)}],"temperature":0.1,"max_tokens":1400}
-    if fee:
+    if fee and hits[0].doc["text"].lower().startswith("standard processing fee"):
+        data["messages"][0]["content"]+=(
+            " Give exactly two claims. For S1 include the fee percentage, its basis, minimum and "
+            "maximum with currency symbols. For S2 explain the GST rate and deduction. "
+            "Use each full line unchanged for its own quote. Keep fee and tax separate.")
+    elif fee:
         data["messages"][0]["content"]+=(
             " These sources are already narrowed to the applicable tenure. Give one claim per source. "
             "Copy its full single line including pipes into quote. For fee rows specify the rate on "

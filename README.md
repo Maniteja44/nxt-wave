@@ -137,9 +137,21 @@ The evaluation report is produced by code from a labeled development dataset (24
 
 A separate 14-case held-out set (12 answerable, two unsupported) was evaluated after freezing the retrieval and generation logic. See `data/holdout_evaluation.json`. It achieved recall@5 of 1.0 for BM25 and hybrid, with hybrid MRR@5 0.875, expected-phrase accuracy 1.0 and abstention accuracy 1.0. The sample is small and uses the same supplied knowledge base.
 
-### Recorded production run
+### Production rerun
 
-[Results for each question](data/live_run.json) · Gemini 3.1 Flash-Lite · 25 Dec 2026 · deployment commit 649ce90. This snapshot records the original run before the prompt was clarified. It is a manual transcription of dashboard outcomes and review notes. The downloadable JSON in a new run includes full answers.
+[Case outcomes and review notes](data/live_run.json) · Gemini 3.1 Flash-Lite · deployment 6ea5a32. All 42 cases used the live streaming endpoint. Separate retests are excluded from automated scores.
+
+| Set | Cases | Automatic passes | LLM | Fallback | Abstained | Error |
+|---|---:|---:|---:|---:|---:|---:|
+| Development | 28 | 25 | 21 | 3 | 4 | 0 |
+| Holdout | 14 | 11 | 11 | 1 | 2 | 0 |
+| Total | 42 | 36 | 32 | 4 | 6 | 0 |
+
+When the query specifies a single foreclosure tenure in months, the generator checks the retrieved personal loan fee schedule for a matching threshold and the policy for an initial restriction. It passes the relevant source lines to Gemini. Ambiguous cases retain broader retrieval. Numeric comparisons preserve percentages and currency symbols while allowing equivalent decimal formatting. Model responses must include both applicable rates in source order and the lockout where relevant. The system checks these claims together before release. For loan processing fee questions, the subsequent patch uses separate complete policy sentences for fee bounds and GST in place of split table cells. Provider failures return labeled excerpts and a diagnostic category with no secret values.
+
+### Original production run
+
+[Results for each question](data/live_run_initial.json) · Gemini 3.1 Flash-Lite · 25 Dec 2026 · deployment commit 649ce90. This snapshot records the original run before the prompt was clarified. It is a manual transcription of dashboard outcomes and review notes. The downloadable JSON in a new run includes full answers.
 
 | Set | Cases | Automatic passes | Streamed LLM answers | Excerpt fallbacks | Abstentions |
 |---|---:|---:|---:|---:|---:|
@@ -163,7 +175,7 @@ The server consumes provider events and streams complete claims after checking s
 
     curl -N -H 'Content-Type: application/json' -d '{"question":"When will a failed UPI payment be reversed?"}' https://arth-finbase-ai.vercel.app/api/chat/stream
 
-The 27 tests require development dependencies and cover retrieval, citation checks, stream decoding, rejection of unsupported figures, source formats and UI identifiers.
+The 37 tests require development dependencies and cover retrieval, citation checks, stream decoding, rejection of unsupported figures, source formats and UI identifiers.
 
 ## Deploy
 

@@ -45,3 +45,41 @@ class Fees(unittest.TestCase):
         self.assertEqual(mode,'extractive')
         self.assertEqual(len(claims),2)
         self.assertIn("18% GST",claims[0]["text"])
+
+    def test_rate_limit_notice_and_no_retry(self):
+        import httpx
+        from unittest.mock import MagicMock
+        q="What is the foreclosure charge for a personal loan closed within 18 months?"
+        client=MagicMock()
+        request=httpx.Request("POST","https://example.invalid")
+        error=httpx.HTTPStatusError("Quota",request=request,response=httpx.Response(429,request=request))
+        client.__enter__.return_value.post.return_value.raise_for_status.side_effect=error
+        with patch("finbase.generation.get_provider",return_value=("gemini",str(request.url),"test-only","test")),patch("finbase.generation.httpx.Client",return_value=client):
+            claims,mode,model,notice=generate(q,get_index().retrieve(q,k=6))
+        self.assertIn("quota",notice)
+        self.assertEqual(mode,"extractive")
+        self.assertIsNone(model)
+        self.assertEqual(len(claims),2)
+        client.__enter__.return_value.post.assert_called_once()
+
+    def test_grounded_answer_preserves_lockout(self):
+        hits=self.context("within 18")
+        claims=[dict(text=h.doc["text"],source_id=h.doc["id"]) for h in hits]
+        self.assertTrue(complete_fee(claims,hits))
+        self.assertFalse(complete_fee(claims[:1],hits))
+        claims[-1]["text"]="Foreclosure is allowed within 6 months."
+        self.assertFalse(complete_fee(claims,hits))
+
+    def test_ambiguous_tenure(self):
+        self.assertIsNone(self.context("within 30"))
+        self.assertIsNone(self.context("at 12 versus 26"))
+
+    def test_processing(self):
+        q="What is the personal loan processing fee?"
+        hits=fee_context(q,get_index().retrieve(q,k=6))
+        self.assertEqual(len(hits),2)
+        self.assertIn("₹15,000",hits[0].doc["text"])
+        self.assertIn("18%",hits[1].doc["text"])
+        claims=[dict(text=h.doc["text"],quote=h.doc["text"],source_id=h.doc["id"]) for h in hits]
+        self.assertTrue(complete_fee(claims,hits))
+        self.assertFalse(complete_fee(claims[:1],hits))

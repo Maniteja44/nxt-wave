@@ -6,6 +6,16 @@ BAND=re.compile(r"Foreclosure Charge \((<|>=)\s*(\d+) Months\)",re.I)
 LOCK=re.compile(r"not permitted within the initial (\d+) months",re.I)
 
 def fee_context(question,hits):
+    if re.search(r"processing (fee|charge)",question,re.I) and re.search(r"\bloan\b",question,re.I) and not re.search(r"foreclos|waiv|refund|compare|stamp|mandate|interest rate|penalty",question,re.I):
+        for hit in hits:
+            doc=hit.doc
+            if doc["category"]!="Personal loans":continue
+            lines=[x.lstrip("• ").strip() for x in doc["text"].splitlines()]
+            fee=[x for x in lines if x.lower().startswith("standard processing fee")]
+            tax=[x for x in lines if "gst" in x.lower() and "processing fee" in x.lower()]
+            if len(fee)==len(tax)==1:
+                return [replace(hit,doc={**doc,"text":x}) for x in (fee[0],tax[0])]
+        return None
     if not re.search(r"\bforeclos\w*",question,re.I):return None
     if re.search(r"part.payment|part.prepayment|compare|how to|procedure|documents|waiv",question,re.I):return None
     durations=re.findall(r"\b(\d+)\s*months?\b",question,re.I)
@@ -40,6 +50,11 @@ def fee_context(question,hits):
 def complete_fee(claims,hits):
     """Require the fee, tax and any applicable restriction in the response."""
     from .text import numbers
+    if hits[0].doc["text"].lower().startswith("standard processing fee"):
+        return all(any(c["source_id"]==hit.doc["id"] and c["quote"] in hit.doc["text"]
+                       and numbers(hit.doc["text"])<=numbers(c["text"])
+                       and ("gst" not in hit.doc["text"].lower() or "gst" in c["text"].lower())
+                       for c in claims) for hit in hits)
     by_id={c["source_id"]:c for c in claims}
     for hit in hits:
         line=hit.doc["text"]

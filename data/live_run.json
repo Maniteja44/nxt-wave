@@ -1,16 +1,16 @@
 {
   "date": "2026-12-25",
-  "commit": "649ce9025211af49661a0fd477666794e8e03822",
+  "commit": "6ea5a32cb3840563aa6e12144d9f2b211e4d1df9",
   "model": "gemini-3.1-flash-lite",
-  "method": "Transcribed production dashboard results. Flags reviewed separately.",
+  "method": "Dashboard outcomes transcribed from the 42-question production rerun. Manual review notes and individual retests do not alter the automated scores.",
   "cases": [
     {
       "case": 1,
       "split": "development",
       "question": "What is the senior citizen FD interest rate for one year?",
-      "mode": "llm",
-      "automated_pass": true,
-      "review": null
+      "mode": "extractive",
+      "automated_pass": false,
+      "review": "Provider timeout. Separate live retry returned a cited 8.00% answer."
     },
     {
       "case": 2,
@@ -88,9 +88,9 @@
       "case": 11,
       "split": "development",
       "question": "What is the credit card minimum amount due?",
-      "mode": "llm",
-      "automated_pass": true,
-      "review": null
+      "mode": "extractive",
+      "automated_pass": false,
+      "review": "Provider timeout. Separate live retry correctly included the percentage, minimum, taxes, installments and overdue amounts."
     },
     {
       "case": 12,
@@ -136,9 +136,9 @@
       "case": 17,
       "split": "development",
       "question": "What is the foreclosure charge for a personal loan closed within 18 months?",
-      "mode": "extractive",
-      "automated_pass": false,
-      "review": "Citation or numeric validation rejected the generated result. Excerpts were returned."
+      "mode": "llm",
+      "automated_pass": true,
+      "review": null
     },
     {
       "case": 18,
@@ -152,9 +152,9 @@
       "case": 19,
       "split": "development",
       "question": "What is the personal loan processing fee?",
-      "mode": "llm",
-      "automated_pass": true,
-      "review": null
+      "mode": "extractive",
+      "automated_pass": false,
+      "review": "Failed evidence checks on the initial run and retry. A subsequent targeted change prioritizes the complete fee and GST clauses."
     },
     {
       "case": 20,
@@ -242,7 +242,7 @@
       "question": "Is there an interest payout if I break a fixed deposit after five days?",
       "mode": "llm",
       "automated_pass": false,
-      "review": "No interest is payable is consistent with zero interest in sample_1-0002."
+      "review": "Supported paraphrase. No interest is payable matches zero interest in the cited policy."
     },
     {
       "case": 31,
@@ -256,9 +256,9 @@
       "case": 32,
       "split": "holdout",
       "question": "What is the provisional credit turnaround for an eligible merchant dispute?",
-      "mode": "abstained",
+      "mode": "extractive",
       "automated_pass": false,
-      "review": "Unexpected abstention. The first retrieved passage sample_2-0003 specifies 7 working days."
+      "review": "Provider timeout. Separate live retry returned seven working days with citations."
     },
     {
       "case": 33,
@@ -266,7 +266,7 @@
       "question": "Does the Neo card include complimentary airport lounges?",
       "mode": "llm",
       "automated_pass": false,
-      "review": "The model correctly denied complimentary lounge access per sample_3-0002."
+      "review": "Supported paraphrase. The answer correctly denies complimentary Neo lounge access."
     },
     {
       "case": 34,
@@ -313,8 +313,8 @@
       "split": "holdout",
       "question": "Can I reactivate a dormant account by calling phone support?",
       "mode": "llm",
-      "automated_pass": false,
-      "review": "The model correctly denied phone reactivation and described the app route per sample_6-0004."
+      "automated_pass": true,
+      "review": null
     },
     {
       "case": 40,
