@@ -4,6 +4,7 @@ import json, logging, os, re
 import httpx
 from .text import tokens, expand, numbers
 from .retrieval import INJECTION
+from .fees import fee_context,complete_fee
 
 log=logging.getLogger("finbase")
 ABSTAIN="I couldn't find enough supporting information in the supplied FinBase knowledge base to answer that confidently. Please rephrase the question or contact FinBase support."
@@ -105,12 +106,26 @@ def parsed_claims(raw):
         tail=tail[1:].lstrip()
 
 def generate_events(question,hits,allow_llm=True,stream=True):
+    fee=fee_context(question,hits) if allow_llm else None
+    if fee:
+        hits=fee
+    def fallback():
+        if fee:
+            return [dict(text=h.doc["text"],quote=h.doc["text"],source_id=h.doc["id"]) for h in hits]
+        return extractive(question,hits)
     provider=get_provider() if allow_llm else None
     if not provider:
-        return extractive(question,hits),"extractive",None,"LLM not configured; exact excerpts are displayed."
+        return fallback(),"extractive",None,"LLM not configured; exact excerpts are displayed."
     _,url,key,model=provider
     sources=[{"id":f"S{i+1}","heading":h.doc["heading"],"subheading":h.doc["subheading"],"text":h.doc["text"]} for i,h in enumerate(hits)]
     data={"model":model,"messages":[{"role":"system","content":SYSTEM},{"role":"user","content":json.dumps({"question":question,"sources":sources},ensure_ascii=False)}],"temperature":0.1,"max_tokens":1400}
+    if fee:
+        data["messages"][0]["content"]+=(
+            " These sources are already narrowed to the applicable tenure. Give one claim per source. "
+            "Copy its full single line including pipes into quote. For fee rows specify the rate on "
+            "outstanding principal and extra GST on the fee, in that order. State any initial lockout "
+            "as a separate claim. Do not restate the requested tenure or section numbers. "
+            "Use only the tenure limits in the given lines. Never imply a charge during a lockout.")
     try:
         with httpx.Client(timeout=httpx.Timeout(23.0,connect=5.0)) as client:
             headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"}
@@ -127,7 +142,7 @@ def generate_events(question,hits,allow_llm=True,stream=True):
                         choices=json.loads(part).get("choices") or []
                         if not choices:continue
                         raw+=choices[0].get("delta",{}).get("content") or ""
-                        if "}" not in raw:continue
+                        if fee or "}" not in raw:continue
                         for n,obj in enumerate(parsed_claims(raw)):
                             if n<sent:continue
                             checked=validate_claims({"supported":True,"claims":[obj]},hits)
@@ -142,7 +157,10 @@ def generate_events(question,hits,allow_llm=True,stream=True):
         payload=json.loads(raw)
         if payload.get("supported") is False:return [],"llm",model,None
         claims=validate_claims(payload,hits)
-        if claims:return claims,"llm",model,None
+        if claims and (not fee or complete_fee(claims,hits)):
+            if fee and stream:
+                for claim in claims:yield {"event":"claim","claim":claim}
+            return claims,"llm",model,None
         log.warning("LLM result did not pass citation/numeric validation")
         # One bounded recovery on invalid content only. Never retry a provider error.
         if stream:
@@ -159,11 +177,15 @@ def generate_events(question,hits,allow_llm=True,stream=True):
             text=re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$","",text.strip(),flags=re.I)
             obj=json.loads(text)
             checked=validate_claims(obj,hits)
-            if checked and all(c["text"]==c["quote"] for c in checked):
+            if checked and (not fee or complete_fee(checked,hits)) and all(c["text"]==c["quote"] for c in checked):
                 if not sent:
                     for claim in checked:yield {"event":"claim","claim":claim}
                 return checked,"llm",model,"Gemini selected verified source sentences on retry."
-        return extractive(question,hits),"extractive",None,"Generated response failed evidence checks; exact excerpts are displayed."
+        return fallback(),"extractive",None,"Generated response failed evidence checks; exact excerpts are displayed."
     except Exception as exc:
         log.warning("Generation unavailable: %s status=%s",type(exc).__name__,getattr(getattr(exc,"response",None),"status_code",None))
-        return extractive(question,hits),"extractive",None,"Generation temporarily unavailable; exact excerpts are displayed."
+        status=getattr(getattr(exc,"response",None),"status_code",None)
+        reason={429:"Provider rate or quota limit",401:"Provider authentication failed",403:"Provider access denied"}.get(status)
+        if not reason:
+            reason="Provider timeout" if isinstance(exc,httpx.TimeoutException) else "Generation temporarily unavailable"
+        return fallback(),"extractive",None,reason+"; exact excerpts are displayed."

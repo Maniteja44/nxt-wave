@@ -40,4 +40,11 @@ def expand(query: str) -> list[str]:
     return ts + [x for t in ts for x in tokens(ALIASES.get(t,'')) if x not in ts]
 
 def numbers(text: str) -> set[str]:
-    return {re.sub(r"[,\s]","",x).lower() for x in re.findall(r"(?:₹\s*)?\d[\d,]*(?:\.\d+)?(?:%|\s?\+\s?GST)?", text, re.I)}
+    """Canonicalize equivalent decimals while preserving currencies and percentages."""
+    found=set()
+    for m in re.finditer(r"(₹\s*)?(\d+(?:,\d+)*(?:\.\d+)?)(\s*%|\s?\+\s?GST)?",text,re.I):
+        value=m[2].replace(",","")
+        if "." in value:value=value.rstrip("0").rstrip(".")
+        suffix=re.sub(r"\s+","",m[3] or "").lower()
+        found.add(("₹" if m[1] else "")+value+suffix)
+    return found
